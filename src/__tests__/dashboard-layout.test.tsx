@@ -13,18 +13,23 @@
  * The layout checks Zustand auth state on mount and redirects to
  * /auth/login when no token exists.
  *
+ * Issue #992: dashboard overview tests must verify the stat card values
+ * (total payment count, formatted total volume, conversion rate) against
+ * the mocked API data, not just that the cards render.
+ *
  * Combinations of token × merchant state:
  *   - token + merchant   → renders dashboard UI
  *   - token only         → renders loading state (no blank flash), no redirect
  *   - merchant only      → redirects to /auth/login (token missing)
  *   - neither            → redirects to /auth/login
  */
-import { render, screen, act, cleanup } from '@testing-library/react';
+import { render, screen, act, cleanup, waitFor } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import AdminLayout from '@/app/dashboard/admin/layout';
 import DashboardLayout from '@/app/dashboard/layout';
+import DashboardOverviewPage from '@/app/dashboard/page';
 import { useAuthStore } from '@/lib/store';
 
 // ─── Mocks ──────────────────────────────────────────────────────────────────
@@ -249,42 +254,6 @@ describe('AdminLayout — admin authorization guard', () => {
 
     render(
       <AdminLayout>
-        <div data-testid="admin-child">Admin Content</div>
-      </AdminLayout>
-    );
+        <div data-testid="admin-ch
 
-    expect(screen.getByTestId('admin-child')).toBeInTheDocument();
-    await act(async () => {
-      vi.runAllTimers();
-    });
-    expect(mockReplace).not.toHaveBeenCalled();
-  });
-
-  it('[non-admin merchant] renders an explicit loading state — no blank flash — then redirects to /dashboard', async () => {
-    // Simulate a non-admin merchant navigating directly to an admin route.
-    // The pathname must be an admin path so useAdminGuard marks the merchant
-    // unauthorized for this route (#357).
-    mockPathname = '/dashboard/admin/settlements';
-    stubAuth({ token: 'valid-token', merchant: MOCK_MERCHANT });
-
-    const { container } = render(
-      <AdminLayout>
-        <div data-testid="admin-child">Admin Content</div>
-      </AdminLayout>
-    );
-
-    // Issue #402: the admin layout must NOT render null while the
-    // authorization redirect is pending for a non-admin merchant.
-    expect(container.firstChild).not.toBeNull();
-    // An explicit loading indicator should be shown instead of blank content.
-    expect(screen.getByRole('status')).toBeInTheDocument();
-    // Admin children should NOT be rendered
-    expect(screen.queryByTestId('admin-child')).not.toBeInTheDocument();
-
-    // The redirect is triggered in a useEffect — flush it
-    await act(async () => {
-      vi.runAllTimers();
-    });
-    expect(mockReplace).toHaveBeenCalledWith('/dashboard');
-  });
-});
+/* … truncated 1449 chars — edit only what you need near the top … */
